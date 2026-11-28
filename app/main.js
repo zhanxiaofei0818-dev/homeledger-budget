@@ -2,7 +2,8 @@
 // (key homeledger-v2) and are merged onto the demo data on load.
 // Month switching is part of the URL: #/budget?month=2026-10 opens October.
 import { DATA } from './data.js';
-import { viewDashboard, viewTransactions, viewBudget, viewBills, viewGoals, viewReports, viewHousehold, monthTotals, txnsFor, incomeFor } from './views.js';
+import { viewDashboard, viewTransactions, viewBudget, viewBills, viewGoals, viewReports, viewHousehold, monthTotals, txnsFor, incomeFor, fmt } from './views.js';
+import { viewEnvelopes, viewSimulator, envelopesFor } from './features.js';
 
 const KEY = 'homeledger-v2';
 const ROUTES = {
@@ -13,6 +14,8 @@ const ROUTES = {
   goals: viewGoals,
   reports: viewReports,
   household: viewHousehold,
+  envelopes: viewEnvelopes,
+  simulator: viewSimulator,
 };
 
 function loadState() {
@@ -24,6 +27,7 @@ function loadState() {
     bills: DATA.bills.map((b) => ({ ...b })),
     goals: DATA.goals.map((g) => ({ ...g })),
     budgetsByMonth: {},
+    envelopeMoves: {},
   };
   try {
     const raw = localStorage.getItem(KEY);
@@ -39,6 +43,7 @@ function loadState() {
     if (Array.isArray(saved.bills)) base.bills = saved.bills;
     if (Array.isArray(saved.goals)) base.goals = saved.goals;
     if (saved.budgetsByMonth) base.budgetsByMonth = saved.budgetsByMonth;
+    if (saved.envelopeMoves) base.envelopeMoves = saved.envelopeMoves;
     // v1 saved shape: budgets were one flat map for November.
     if (saved.budgets) base.budgetsByMonth['2026-11'] = { ...base.budgetsByMonth['2026-11'], ...saved.budgets };
     return base;
@@ -55,12 +60,13 @@ function saveState(S) {
       bills: S.bills,
       goals: S.goals,
       budgetsByMonth: S.budgetsByMonth,
+      envelopeMoves: S.envelopeMoves,
     }));
   } catch { /* private mode: changes still work for this visit */ }
 }
 
 const S = loadState();
-const ui = { filter: 'all', q: '', month: '2026-11' };
+const ui = { filter: 'all', q: '', month: '2026-11', sim: { goal: 'g1', monthly: 2000 } };
 
 function parseHash() {
   const raw = location.hash.replace(/^#\/?/, '');
@@ -181,6 +187,37 @@ function wire(route, month) {
     document.getElementById('btn-csv-all')?.addEventListener('click', () => downloadCSV('homeledger-2026-09-11-transactions.csv', buildCSVAll()));
     document.getElementById('btn-print')?.addEventListener('click', () => window.print());
   }
+  if (route === 'envelopes') {
+    document.getElementById('btn-move')?.addEventListener('click', () => {
+      const from = document.getElementById('env-from').value;
+      const to = document.getElementById('env-to').value;
+      const amount = Math.round(Number(document.getElementById('env-amount').value));
+      const msg = document.getElementById('move-msg');
+      const E = envelopesFor(S, month);
+      const fromRow = E.rows.find((r) => r.cat.id === from);
+      const toRow = E.rows.find((r) => r.cat.id === to);
+      if (!amount || amount <= 0) { msg.textContent = '先输一个大于 0 的金额。'; return; }
+      if (from === to) { msg.textContent = '从哪个信封挪、挪到哪个信封不能是同一个。'; return; }
+      if (amount > fromRow.allowance) { msg.textContent = `挪不了这么多：${fromRow.cat.name}信封里只有 ${fmt(fromRow.allowance)}。`; return; }
+      if (!S.envelopeMoves[month]) S.envelopeMoves[month] = {};
+      S.envelopeMoves[month][from] = (S.envelopeMoves[month][from] || 0) - amount;
+      S.envelopeMoves[month][to] = (S.envelopeMoves[month][to] || 0) + amount;
+      saveState(S);
+      render();
+      document.getElementById('move-msg').textContent = `已从${fromRow.cat.name}信封挪 ${fmt(amount)} 到${toRow.cat.name}信封：${toRow.cat.name}现在是 ${fmt(toRow.allowance + amount)}，${toRow.spent > toRow.allowance + amount ? '还超 ' + fmt(toRow.spent - toRow.allowance - amount) : '还剩 ' + fmt(toRow.allowance + amount - toRow.spent)}。`;
+    });
+  }
+  if (route === 'simulator') {
+    document.getElementById('sim-goal')?.addEventListener('change', (e) => { ui.sim.goal = e.target.value; render(); });
+    document.getElementById('sim-monthly')?.addEventListener('change', (e) => {
+      const v = Math.round(Number(e.target.value));
+      if (Number.isFinite(v) && v >= 0) { ui.sim.monthly = v; render(); }
+    });
+    document.querySelectorAll('[data-sim-amount]').forEach((b) => b.addEventListener('click', () => {
+      ui.sim.monthly = Number(b.dataset.simAmount);
+      render();
+    }));
+  }
   if (route === 'household') {
     document.getElementById('btn-reset')?.addEventListener('click', () => {
       localStorage.removeItem(KEY);
@@ -192,6 +229,7 @@ function wire(route, month) {
       S.bills = fresh.bills;
       S.goals = fresh.goals;
       S.budgetsByMonth = fresh.budgetsByMonth;
+      S.envelopeMoves = fresh.envelopeMoves;
       render();
       document.getElementById('reset-msg').textContent = '已恢复最初的 9–11 月演示数据。';
     });
