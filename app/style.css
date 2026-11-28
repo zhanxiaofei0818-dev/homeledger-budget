@@ -113,12 +113,28 @@ a.chip.on{color:#fff}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 
+/* v3: donut + envelopes + simulator */
+.donut-flex{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.donut-legend{flex:1;min-width:280px;display:grid;grid-template-columns:1fr 1fr;gap:4px 20px}
+.donut-leg{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.donut-leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.env-grid{grid-template-columns:repeat(4,1fr)}
+.env-card{padding:16px 18px}
+.env-card.over{border-color:#e5b6b0;background:#fffafa}
+.env-head{display:flex;align-items:center;gap:6px}
+.env-head strong{font-size:15px}
+.env-head .pill{margin-left:auto}
+.env-amt{font-size:15px;margin-top:10px}
+.env-amt b{font-size:19px}
+
 /* phone */
 .scroll-x{overflow-x:auto}
 .scroll-x table{min-width:560px}
 @media (max-width:760px){
   body{font-size:15px}
   .g4,.g2,.g32,.g23{grid-template-columns:1fr}
+  .env-grid{grid-template-columns:1fr 1fr}
+  .donut-legend{grid-template-columns:1fr}
   .form-grid{grid-template-columns:1fr 1fr}
   .form-grid .btn{grid-column:1/-1}
   .topbar-in{gap:8px}
