@@ -156,6 +156,31 @@ function trendSVG(catByMonth) {
   <div class="legend"><span><i style="background:#c9d8cc"></i>9 月</span><span><i style="background:#8fb996"></i>10 月</span><span><i style="background:#2f7d4f"></i>11 月</span></div>`;
 }
 
+function donutSVG(T) {
+  // Category share of the month's spending, as a real SVG donut.
+  const rows = DATA.categories
+    .map((c) => ({ c, v: T.catActual[c.id] }))
+    .filter((r) => r.v > 0)
+    .sort((a, b) => b.v - a.v);
+  const total = T.spent || 1;
+  let off = 25; // start at the top
+  const segs = rows.map((r) => {
+    const share = (r.v / total) * 100;
+    const s = `<circle cx="90" cy="90" r="70" fill="none" stroke="${r.c.color}" stroke-width="26" pathLength="100" stroke-dasharray="${share.toFixed(2)} ${100 - share.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`;
+    off += share;
+    return s;
+  }).join('');
+  const legend = rows.map((r) => `<div class="donut-leg"><span><i style="background:${r.c.color}"></i>${r.c.name}</span><span class="num"><b>${fmt(r.v)}</b> <span class="sub">${((r.v / total) * 100).toFixed(1)}%</span></span></div>`).join('');
+  return `<div class="donut-flex">
+    <svg viewBox="0 0 180 180" width="180" height="180" role="img" aria-label="分类支出占比">
+      <g transform="rotate(-90 90 90)">${segs}</g>
+      <text x="90" y="84" font-size="12" fill="#6f7a6a" text-anchor="middle">本月支出</text>
+      <text x="90" y="106" font-size="17" font-weight="800" fill="#22301f" text-anchor="middle">${fmt(T.spent)}</text>
+    </svg>
+    <div class="donut-legend">${legend}</div>
+  </div>`;
+}
+
 export function viewDashboard(S, ui) {
   const month = ui.month || '2026-11';
   const T = monthTotals(S, month);
@@ -181,6 +206,10 @@ export function viewDashboard(S, ui) {
     <div class="card stat"><div class="label">${T.info.label}已花</div><div class="big num">${fmt(T.spent)}</div><div class="note">共 ${T.count} 笔支出</div></div>
     <div class="card stat good"><div class="label">已结余</div><div class="big num">${fmt(T.saved)}</div><div class="note">储蓄率 ${(T.rate * 100).toFixed(1)}% · 目标 ¥3,500${T.saved >= 3500 ? '已超额' : '未达标'}</div></div>
     <div class="card stat ${T.over.length ? 'warn' : ''}"><div class="label">预算还剩</div><div class="big num">${fmt(T.remaining)}</div><div class="note">计划支出 ${fmt(T.plannedSpend)}${T.over.length ? ` · ${T.over.length} 个分类超支` : ' · 全部在预算内'}</div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>花钱去哪了 <span class="sub">各分类占${T.info.label}支出的比例</span></h2>
+    ${donutSVG(T)}
+    <p class="foot-note">最大头是<strong>${topCats[0].name}</strong>（${fmt(T.catActual[topCats[0].id])}，占 ${(100 * T.catActual[topCats[0].id] / T.spent).toFixed(1)}%），其次是<strong>${topCats[1].name}</strong>和<strong>${topCats[2].name}</strong>。住房每月固定 ¥6,500，想省钱只能从餐饮和孩子这两项想办法。</p>
   </div>
   <div class="grid g32" style="margin-top:16px">
     <div class="card"><h2>支出曲线 <span class="sub">累计支出 vs 预算进度</span></h2>${cashflowSVG(S, month, T)}
