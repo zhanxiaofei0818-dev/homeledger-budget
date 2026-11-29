@@ -7,7 +7,7 @@ import { DATA } from './data.js';
 const TODAY = '2026-11-26';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function fmt(n) { return '¥' + Math.round(n).toLocaleString('en-US'); }
+export function fmt(n) { const r = Math.round(n); return (r < 0 ? '−¥' : '¥') + Math.abs(r).toLocaleString('en-US'); }
 
 export function monthInfo(key) {
   return DATA.months.find((m) => m.key === key) || DATA.months[2];
