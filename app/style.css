@@ -36,6 +36,7 @@ p{margin:6px 0}
 /* layout */
 #app{padding:22px 20px 8px}
 .grid{display:grid;gap:16px}
+.grid > *{min-width:0} /* lets .scroll-x tables scroll instead of stretching the column */
 .g4{grid-template-columns:repeat(4,1fr)}
 .g2{grid-template-columns:repeat(2,1fr)}
 .g32{grid-template-columns:2fr 1fr}
