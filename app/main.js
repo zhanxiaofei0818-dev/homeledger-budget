@@ -4,6 +4,7 @@
 import { DATA } from './data.js';
 import { viewDashboard, viewTransactions, viewBudget, viewBills, viewGoals, viewReports, viewHousehold, monthTotals, txnsFor, incomeFor, fmt } from './views.js';
 import { viewEnvelopes, viewSimulator, envelopesFor } from './features.js';
+import { viewForecast, viewInsights } from './planning.js';
 
 const KEY = 'homeledger-v2';
 const ROUTES = {
@@ -16,6 +17,8 @@ const ROUTES = {
   household: viewHousehold,
   envelopes: viewEnvelopes,
   simulator: viewSimulator,
+  forecast: viewForecast,
+  insights: viewInsights,
 };
 
 function loadState() {
@@ -66,7 +69,7 @@ function saveState(S) {
 }
 
 const S = loadState();
-const ui = { filter: 'all', q: '', month: '2026-11', sim: { goal: 'g1', monthly: 2000 } };
+const ui = { filter: 'all', q: '', month: '2026-11', sim: { goal: 'g1', monthly: 2000 }, scenario: 'avg' };
 
 function parseHash() {
   const raw = location.hash.replace(/^#\/?/, '');
@@ -215,6 +218,12 @@ function wire(route, month) {
     });
     document.querySelectorAll('[data-sim-amount]').forEach((b) => b.addEventListener('click', () => {
       ui.sim.monthly = Number(b.dataset.simAmount);
+      render();
+    }));
+  }
+  if (route === 'forecast') {
+    document.querySelectorAll('[data-scenario]').forEach((b) => b.addEventListener('click', () => {
+      ui.scenario = b.dataset.scenario;
       render();
     }));
   }
