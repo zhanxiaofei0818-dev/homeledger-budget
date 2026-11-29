@@ -115,13 +115,16 @@ function monthLabelPlus(n) {
 function projectionSVG(goal, monthly, months) {
   const W = 640, H = 200, padL = 52, padB = 24, padT = 14;
   const N = Math.min(months, 36);
+  // Tight Y domain: from just below the starting balance to the target, so
+  // the line fills the chart instead of floating in empty space.
+  const minV = Math.max(0, Math.floor((goal.saved - monthly) / 5000) * 5000);
   const maxV = goal.target;
   const X = (i) => padL + (i / Math.max(1, N)) * (W - padL - 14);
-  const Y = (v) => padT + (1 - v / maxV) * (H - padT - padB);
+  const Y = (v) => padT + (1 - (v - minV) / (maxV - minV)) * (H - padT - padB);
   const pts = [];
   for (let i = 0; i <= N; i++) pts.push([i, Math.min(goal.target, goal.saved + monthly * i)]);
   const line = pts.map(([i, v], j) => (j ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ');
-  const grid = [0, goal.target / 2, goal.target].map((v) => `<line x1="${padL}" y1="${Y(v)}" x2="${W - 14}" y2="${Y(v)}" stroke="#eee7d8"/><text x="6" y="${Y(v) + 4}" font-size="11" fill="#6f7a6a">¥${Math.round(v / 1000)}k</text>`).join('');
+  const grid = [minV, (minV + goal.target) / 2, goal.target].map((v) => `<line x1="${padL}" y1="${Y(v)}" x2="${W - 14}" y2="${Y(v)}" stroke="#eee7d8"/><text x="6" y="${Y(v) + 4}" font-size="11" fill="#6f7a6a">¥${Math.round(v / 1000)}k</text>`).join('');
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="存钱进度预测">
     ${grid}
     <line x1="${padL}" y1="${Y(goal.target)}" x2="${W - 14}" y2="${Y(goal.target)}" stroke="#b7791f" stroke-dasharray="5 4"/>
